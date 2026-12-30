@@ -492,16 +492,25 @@
 
     ctx.beginPath();
     trackSamples.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
-    ctx.strokeStyle = '#2a3548';
-    ctx.lineWidth = TRACK_WIDTH + 12;
+
+    // High-contrast outer boundary
+    ctx.strokeStyle = '#4c6288';
+    ctx.lineWidth = TRACK_WIDTH + 10;
     ctx.stroke();
 
-    ctx.strokeStyle = '#1b2230';
-    ctx.lineWidth = TRACK_WIDTH;
+    // Inner track shoulder
+    ctx.strokeStyle = '#253147';
+    ctx.lineWidth = TRACK_WIDTH + 4;
     ctx.stroke();
 
+    // Asphalt surface
+    ctx.strokeStyle = '#161d29';
+    ctx.lineWidth = TRACK_WIDTH - 4;
+    ctx.stroke();
+
+    // Center dashed racing line
     ctx.setLineDash([14, 16]);
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
     ctx.lineWidth = 2;
     ctx.stroke();
     ctx.setLineDash([]);
