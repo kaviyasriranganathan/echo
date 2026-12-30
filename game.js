@@ -561,16 +561,26 @@
     ctx.rotate(angle);
 
     if (isEcho) {
-      ctx.globalAlpha = 0.55;
+      ctx.globalAlpha = 0.65;
     }
 
     ctx.shadowColor = glow;
-    ctx.shadowBlur = isEcho ? 14 : 10;
+    ctx.shadowBlur = isEcho ? 16 : 10;
 
     ctx.fillStyle = color;
     ctx.beginPath();
     ctx.roundRect(-14, -8, 28, 16, 4);
     ctx.fill();
+
+    if (isEcho) {
+      // Distinct hologram outline so Echo remains visible even when overlapping
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = '#e0c3ff';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 3]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
 
     ctx.shadowBlur = 0;
     ctx.fillStyle = isEcho ? 'rgba(255,255,255,0.45)' : '#0b0e14';
@@ -623,6 +633,10 @@
       ctx.fill();
     }
 
+    if (running) {
+      drawCar(car.x, car.y, car.angle, '#00e5ff', '#00e5ff', false);
+    }
+
     if (running && levelEchoes[currentLevelIdx]) {
       const elapsed = now - raceStartTime;
       const echo = getEchoState(elapsed);
@@ -630,10 +644,6 @@
         drawEchoTrail(elapsed);
         drawCar(echo.x, echo.y, echo.angle, '#b388ff', '#b388ff', true);
       }
-    }
-
-    if (running) {
-      drawCar(car.x, car.y, car.angle, '#00e5ff', '#00e5ff', false);
     }
 
     requestAnimationFrame(loop);
