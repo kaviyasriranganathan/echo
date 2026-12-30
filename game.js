@@ -704,6 +704,24 @@
     ctx.restore();
   }
 
+  function drawEchoFullRoute() {
+    const echo = levelEchoes[currentLevelIdx];
+    if (!echo || echo.length < 2) return;
+
+    ctx.save();
+    ctx.setLineDash([6, 8]);
+    ctx.strokeStyle = 'rgba(179, 136, 255, 0.25)';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(echo[0].x, echo[0].y);
+    for (let i = 2; i < echo.length; i += 2) {
+      ctx.lineTo(echo[i].x, echo[i].y);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+  }
+
   function drawEchoTrail(elapsed) {
     const echo = levelEchoes[currentLevelIdx];
     if (!echo || echo.length < 2) return;
@@ -883,6 +901,7 @@
 
     if (running && levelEchoes[currentLevelIdx]) {
       const elapsed = now - raceStartTime;
+      drawEchoFullRoute();
       const echo = getEchoState(elapsed);
       if (echo) {
         drawEchoTrail(elapsed);
