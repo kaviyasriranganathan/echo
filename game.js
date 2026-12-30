@@ -40,6 +40,11 @@
         { x: 740, y: 360 },
         { x: 860, y: 210 }, // Gentle sweeping curve to FINISH
       ],
+      obstacles: [
+        { x: 260, y: 438, r: 10 },
+        { x: 450, y: 466, r: 10 },
+        { x: 650, y: 392, r: 10 },
+      ],
     },
     {
       name: 'Cyber Chicane',
@@ -381,6 +386,25 @@
     car.x = Math.max(18, Math.min(W - 18, car.x));
     car.y = Math.max(18, Math.min(H - 18, car.y));
 
+    // Low-hazard obstacle collision (soft nudge + speed penalty)
+    const obstacles = LEVELS[currentLevelIdx].obstacles || [];
+    for (let i = 0; i < obstacles.length; i++) {
+      const obs = obstacles[i];
+      const dx = car.x - obs.x;
+      const dy = car.y - obs.y;
+      const distObs = Math.hypot(dx, dy);
+      const minDist = obs.r + 11;
+      if (distObs < minDist && distObs > 0.001) {
+        const nx = dx / distObs;
+        const ny = dy / distObs;
+        car.x = obs.x + nx * minDist;
+        car.y = obs.y + ny * minDist;
+        car.vx *= 0.65;
+        car.vy *= 0.65;
+        playTone(180, 0.06, 'sine', 0.04);
+      }
+    }
+
     car.drifting = Math.abs(lateralVel) > 55 && car.speed > 110;
     car.progressIdx = idx;
 
@@ -543,6 +567,19 @@
 
     drawGate(startPt, startAngle, 'START', '#00e5ff', false);
     drawGate(finishPt, finishAngle, 'FINISH', '#2ee59d', true);
+
+    // Draw low-hazard obstacles (cones)
+    const obstacles = LEVELS[currentLevelIdx].obstacles || [];
+    for (let i = 0; i < obstacles.length; i++) {
+      const obs = obstacles[i];
+      ctx.beginPath();
+      ctx.arc(obs.x, obs.y, obs.r, 0, Math.PI * 2);
+      ctx.fillStyle = '#ff9f43';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#ffd32a';
+      ctx.stroke();
+    }
 
     ctx.restore();
   }
