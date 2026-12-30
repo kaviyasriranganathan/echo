@@ -49,6 +49,7 @@
     {
       name: 'Cyber Chicane',
       parTime: 11500,
+      timeLimit: 14000, // 14s countdown constraint
       points: [
         { x: 100, y: 140 }, // START
         { x: 300, y: 140 },
@@ -237,7 +238,9 @@
 
     resultOverlay.classList.add('hidden');
     hudLevel.textContent = `${idx + 1} / ${LEVELS.length}`;
-    hudTime.textContent = '00.000';
+    const limit = LEVELS[idx].timeLimit;
+    hudTime.textContent = limit ? formatTime(limit) : '00.000';
+    hudTime.className = 'value mono';
     hudDelta.textContent = '--';
     hudDelta.className = 'value mono';
     hudEchoPos.textContent = levelEchoes[idx] ? '0%' : '--';
@@ -280,11 +283,11 @@
     return { idx: bestIdx, dist: Math.sqrt(bestDist) };
   }
 
-  function finishRace(finishTimeMs) {
+  function finishRace(finishTimeMs, timedOut = false) {
     running = false;
     const echo = levelEchoes[currentLevelIdx];
     const targetMs = echo ? echo[echo.length - 1].t : LEVELS[currentLevelIdx].parTime;
-    const won = finishTimeMs <= targetMs;
+    const won = !timedOut && finishTimeMs <= targetMs;
 
     const isNewBest =
       levelBestTimes[currentLevelIdx] === null || finishTimeMs < levelBestTimes[currentLevelIdx];
@@ -299,9 +302,11 @@
     }
 
     // Populate Win/Lose overlay
-    resultTitle.textContent = won ? 'YOU WIN!' : 'YOU LOSE';
+    resultTitle.textContent = won ? 'YOU WIN!' : timedOut ? "TIME'S UP!" : 'YOU LOSE';
     resultTitle.className = `result-title ${won ? 'win' : 'lose'}`;
-    resultSubtitle.textContent = echo
+    resultSubtitle.textContent = timedOut
+      ? 'You ran out of time before reaching the finish line.'
+      : echo
       ? won
         ? 'You beat your Echo to the finish line!'
         : 'Your Echo reached the finish line first.'
@@ -477,7 +482,19 @@
       progressIdx: car.progressIdx,
     });
 
-    hudTime.textContent = formatTime(elapsed);
+    const timeLimit = LEVELS[currentLevelIdx].timeLimit;
+    if (timeLimit) {
+      const remaining = Math.max(0, timeLimit - elapsed);
+      hudTime.textContent = formatTime(remaining);
+      hudTime.className = `value mono ${remaining <= 3000 ? 'bad' : ''}`;
+      if (remaining <= 0) {
+        finishRace(elapsed, true);
+        return;
+      }
+    } else {
+      hudTime.textContent = formatTime(elapsed);
+      hudTime.className = 'value mono';
+    }
     updateDelta(elapsed, car.progressIdx);
 
     const echoState = getEchoState(elapsed);
