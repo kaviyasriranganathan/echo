@@ -397,6 +397,31 @@
     car.x = Math.max(18, Math.min(W - 18, car.x));
     car.y = Math.max(18, Math.min(H - 18, car.y));
 
+    // Track boundary collision: keep player inside track walls
+    const nearestPt = trackSamples[idx];
+    const bdx = car.x - nearestPt.x;
+    const bdy = car.y - nearestPt.y;
+    const bDist = Math.hypot(bdx, bdy);
+    const maxTrackOffset = HALF_TRACK - 10;
+    if (bDist > maxTrackOffset && bDist > 0.001) {
+      const bnx = bdx / bDist;
+      const bny = bdy / bDist;
+      car.x = nearestPt.x + bnx * maxTrackOffset;
+      car.y = nearestPt.y + bny * maxTrackOffset;
+      car.vx *= 0.75;
+      car.vy *= 0.75;
+      particles.push({
+        x: car.x + bnx * 8,
+        y: car.y + bny * 8,
+        vx: -bnx * 40 + (Math.random() - 0.5) * 25,
+        vy: -bny * 40 + (Math.random() - 0.5) * 25,
+        life: 0.25,
+        maxLife: 0.25,
+        color: '140, 175, 230',
+      });
+      playTone(130, 0.04, 'triangle', 0.03);
+    }
+
     // Low-hazard obstacle collision (soft nudge + speed penalty)
     const obstacles = LEVELS[currentLevelIdx].obstacles || [];
     for (let i = 0; i < obstacles.length; i++) {
