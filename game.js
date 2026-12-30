@@ -401,6 +401,20 @@
         car.y = obs.y + ny * minDist;
         car.vx *= 0.65;
         car.vy *= 0.65;
+        obs.hitFlash = 0.25;
+        for (let p = 0; p < 8; p++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 60 + Math.random() * 90;
+          particles.push({
+            x: obs.x + nx * obs.r,
+            y: obs.y + ny * obs.r,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            life: 0.35,
+            maxLife: 0.35,
+            color: '255, 180, 50',
+          });
+        }
         playTone(180, 0.06, 'sine', 0.04);
       }
     }
@@ -572,12 +586,13 @@
     const obstacles = LEVELS[currentLevelIdx].obstacles || [];
     for (let i = 0; i < obstacles.length; i++) {
       const obs = obstacles[i];
+      const flashing = obs.hitFlash && obs.hitFlash > 0;
       ctx.beginPath();
-      ctx.arc(obs.x, obs.y, obs.r, 0, Math.PI * 2);
-      ctx.fillStyle = '#ff9f43';
+      ctx.arc(obs.x, obs.y, obs.r + (flashing ? 2 : 0), 0, Math.PI * 2);
+      ctx.fillStyle = flashing ? '#ffffff' : '#ff9f43';
       ctx.fill();
       ctx.lineWidth = 2;
-      ctx.strokeStyle = '#ffd32a';
+      ctx.strokeStyle = flashing ? '#ff5c7c' : '#ffd32a';
       ctx.stroke();
     }
 
@@ -687,10 +702,16 @@
         particles.splice(i, 1);
         continue;
       }
-      ctx.fillStyle = `rgba(0, 229, 255, ${(p.life / p.maxLife) * 0.5})`;
+      ctx.fillStyle = `rgba(${p.color || '0, 229, 255'}, ${(p.life / p.maxLife) * 0.65})`;
       ctx.beginPath();
       ctx.arc(p.x, p.y, 2.5, 0, Math.PI * 2);
       ctx.fill();
+    }
+
+    // Decay obstacle hit flashes
+    const obsList = LEVELS[currentLevelIdx].obstacles || [];
+    for (let i = 0; i < obsList.length; i++) {
+      if (obsList[i].hitFlash > 0) obsList[i].hitFlash = Math.max(0, obsList[i].hitFlash - dt);
     }
 
     if (running) {
