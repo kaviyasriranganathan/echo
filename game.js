@@ -632,7 +632,7 @@
 
     // Draw shifting stage geometry (moving gates) with telegraphed guide rails
     const gates = LEVELS[currentLevelIdx].movingGates || [];
-    const elapsed = running ? performance.now() - raceStartTime : 0;
+    const gateElapsed = running ? performance.now() - raceStartTime : 0;
     for (let i = 0; i < gates.length; i++) {
       const g = gates[i];
       // Guide rail showing full travel path beforehand
@@ -647,7 +647,7 @@
       ctx.setLineDash([]);
 
       // Active sliding barrier
-      const t = 0.5 + 0.5 * Math.sin((elapsed / g.periodMs) * Math.PI * 2 + g.phase);
+      const t = 0.5 + 0.5 * Math.sin((gateElapsed / g.periodMs) * Math.PI * 2 + g.phase);
       const cx = g.x1 + (g.x2 - g.x1) * t;
       const cy = g.y1 + (g.y2 - g.y1) * t;
       ctx.shadowColor = '#ff5c7c';
@@ -712,7 +712,7 @@
 
     // Draw shifting stage geometry (moving gates) with telegraphed guide rails
     const gates = LEVELS[currentLevelIdx].movingGates || [];
-    const elapsed = running ? performance.now() - raceStartTime : 0;
+    const gateElapsed = running ? performance.now() - raceStartTime : 0;
     for (let i = 0; i < gates.length; i++) {
       const g = gates[i];
       // Guide rail showing full travel path beforehand
@@ -727,7 +727,7 @@
       ctx.setLineDash([]);
 
       // Active sliding barrier
-      const t = 0.5 + 0.5 * Math.sin((elapsed / g.periodMs) * Math.PI * 2 + g.phase);
+      const t = 0.5 + 0.5 * Math.sin((gateElapsed / g.periodMs) * Math.PI * 2 + g.phase);
       const cx = g.x1 + (g.x2 - g.x1) * t;
       const cy = g.y1 + (g.y2 - g.y1) * t;
       ctx.shadowColor = '#ff5c7c';
@@ -790,7 +790,7 @@
     }
     // Draw shifting stage geometry (moving gates) with telegraphed guide rails
     const gates = LEVELS[currentLevelIdx].movingGates || [];
-    const elapsed = running ? performance.now() - raceStartTime : 0;
+    const gateElapsed = running ? performance.now() - raceStartTime : 0;
     for (let i = 0; i < gates.length; i++) {
       const g = gates[i];
       // Guide rail showing full travel path beforehand
@@ -805,7 +805,7 @@
       ctx.setLineDash([]);
 
       // Active sliding barrier
-      const t = 0.5 + 0.5 * Math.sin((elapsed / g.periodMs) * Math.PI * 2 + g.phase);
+      const t = 0.5 + 0.5 * Math.sin((gateElapsed / g.periodMs) * Math.PI * 2 + g.phase);
       const cx = g.x1 + (g.x2 - g.x1) * t;
       const cy = g.y1 + (g.y2 - g.y1) * t;
       ctx.shadowColor = '#ff5c7c';
@@ -857,7 +857,7 @@
 
     // Draw shifting stage geometry (moving gates) with telegraphed guide rails
     const gates = LEVELS[currentLevelIdx].movingGates || [];
-    const elapsed = running ? performance.now() - raceStartTime : 0;
+    const gateElapsed = running ? performance.now() - raceStartTime : 0;
     for (let i = 0; i < gates.length; i++) {
       const g = gates[i];
       // Guide rail showing full travel path beforehand
@@ -872,7 +872,7 @@
       ctx.setLineDash([]);
 
       // Active sliding barrier
-      const t = 0.5 + 0.5 * Math.sin((elapsed / g.periodMs) * Math.PI * 2 + g.phase);
+      const t = 0.5 + 0.5 * Math.sin((gateElapsed / g.periodMs) * Math.PI * 2 + g.phase);
       const cx = g.x1 + (g.x2 - g.x1) * t;
       const cy = g.y1 + (g.y2 - g.y1) * t;
       ctx.shadowColor = '#ff5c7c';
