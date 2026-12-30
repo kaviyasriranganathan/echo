@@ -8,6 +8,7 @@
   const hudEchoPos = document.getElementById('hud-echo-pos');
   const hudTarget = document.getElementById('hud-target');
   const hudBest = document.getElementById('hud-best');
+  const hudScore = document.getElementById('hud-score');
 
   const overlay = document.getElementById('overlay');
   const startBtn = document.getElementById('startBtn');
@@ -18,6 +19,7 @@
   const resTargetLabel = document.getElementById('res-target-label');
   const resTarget = document.getElementById('res-target');
   const resDelta = document.getElementById('res-delta');
+  const resScore = document.getElementById('res-score');
   const retryBtn = document.getElementById('retryBtn');
   const nextLevelBtn = document.getElementById('nextLevelBtn');
   const soundStatus = document.getElementById('sound-status');
@@ -170,6 +172,7 @@
 
   const levelEchoes = LEVELS.map(() => null);
   const levelBestTimes = LEVELS.map(() => null);
+  let totalScore = 0;
 
   let running = false;
   let raceStartTime = 0;
@@ -305,6 +308,15 @@
     const sign = diffSec <= 0 ? '-' : '+';
     resDelta.textContent = `${sign}${Math.abs(diffSec).toFixed(3)}s`;
     resDelta.className = `mono ${won ? 'good' : 'bad'}`;
+
+    // Performance score: base + speed bonus + Echo victory bonus
+    const parMs = LEVELS[currentLevelIdx].parTime;
+    const speedBonus = Math.max(0, Math.round((parMs - finishTimeMs) / 10));
+    const echoBonus = echo && won ? 500 : 0;
+    const raceScore = (won ? 300 : 100) + speedBonus + echoBonus;
+    totalScore += raceScore;
+    hudScore.textContent = totalScore;
+    resScore.textContent = `+${raceScore} (Total: ${totalScore})`;
 
     nextLevelBtn.textContent =
       currentLevelIdx === LEVELS.length - 1 ? 'PLAY LEVEL 1' : 'NEXT LEVEL';
