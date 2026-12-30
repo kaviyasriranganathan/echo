@@ -31,18 +31,14 @@
 
   const LEVELS = [
     {
-      name: 'Neon Hairpin',
-      parTime: 9500, // ms
+      name: 'Practice Straight',
+      parTime: 8500, // ms - generous par for learning controls & creating first Echo
       points: [
-        { x: 110, y: 520 }, // START
-        { x: 340, y: 520 },
-        { x: 560, y: 450 },
-        { x: 780, y: 480 },
-        { x: 890, y: 340 },
-        { x: 760, y: 180 },
-        { x: 520, y: 210 },
-        { x: 340, y: 130 },
-        { x: 140, y: 150 }, // FINISH
+        { x: 110, y: 460 }, // START
+        { x: 320, y: 460 },
+        { x: 540, y: 440 },
+        { x: 740, y: 360 },
+        { x: 860, y: 210 }, // Gentle sweeping curve to FINISH
       ],
     },
     {
