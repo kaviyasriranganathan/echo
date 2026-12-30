@@ -275,14 +275,16 @@
     const targetMs = echo ? echo[echo.length - 1].t : LEVELS[currentLevelIdx].parTime;
     const won = finishTimeMs <= targetMs;
 
-    if (levelBestTimes[currentLevelIdx] === null || finishTimeMs < levelBestTimes[currentLevelIdx]) {
+    const isNewBest =
+      levelBestTimes[currentLevelIdx] === null || finishTimeMs < levelBestTimes[currentLevelIdx];
+
+    if (isNewBest) {
       levelBestTimes[currentLevelIdx] = finishTimeMs;
       hudBest.textContent = formatTime(finishTimeMs);
-    }
-
-    // Save this run as the new Echo for this level
-    if (currentRunFrames.length > 5) {
-      levelEchoes[currentLevelIdx] = currentRunFrames;
+      // Keep the best recorded run as the Echo for future attempts
+      if (currentRunFrames.length > 5) {
+        levelEchoes[currentLevelIdx] = currentRunFrames;
+      }
     }
 
     // Populate Win/Lose overlay
