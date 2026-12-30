@@ -23,6 +23,7 @@
   const resScore = document.getElementById('res-score');
   const retryBtn = document.getElementById('retryBtn');
   const nextLevelBtn = document.getElementById('nextLevelBtn');
+  const restartBtn = document.getElementById('restartBtn');
   const soundStatus = document.getElementById('sound-status');
 
   const W = canvas.width;
@@ -129,7 +130,7 @@
   const keys = {};
   window.addEventListener('keydown', (e) => {
     keys[e.code] = true;
-    if (e.code === 'KeyR' && running) {
+    if (e.code === 'KeyR' && overlay.classList.contains('hidden')) {
       startLevel(currentLevelIdx);
     }
     if (e.code === 'Enter' && !resultOverlay.classList.contains('hidden')) {
@@ -263,6 +264,13 @@
   retryBtn.addEventListener('click', () => {
     startLevel(currentLevelIdx);
     playTone(523.25, 0.1, 'triangle', 0.08);
+  });
+
+  restartBtn.addEventListener('click', () => {
+    if (overlay.classList.contains('hidden')) {
+      startLevel(currentLevelIdx);
+      playTone(523.25, 0.1, 'triangle', 0.08);
+    }
   });
 
   nextLevelBtn.addEventListener('click', () => {

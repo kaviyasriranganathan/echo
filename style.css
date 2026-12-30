@@ -234,6 +234,24 @@ kbd {
   border-color: var(--accent);
 }
 
+.btn-restart {
+  background: #1d2432;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.btn-restart:hover {
+  background: #273144;
+  border-color: var(--accent);
+}
+
 .result-title.win {
   color: var(--good);
   text-shadow: 0 0 18px rgba(46, 229, 157, 0.4);
