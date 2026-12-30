@@ -524,6 +524,37 @@
     ctx.restore();
   }
 
+  function drawEchoTrail(elapsed) {
+    const echo = levelEchoes[currentLevelIdx];
+    if (!echo || echo.length < 2) return;
+
+    const trailWindowMs = 650;
+    const minT = Math.max(0, elapsed - trailWindowMs);
+    const pts = [];
+    for (let i = 0; i < echo.length; i++) {
+      if (echo[i].t >= minT && echo[i].t <= elapsed) {
+        pts.push(echo[i]);
+      }
+    }
+    if (pts.length < 2) return;
+
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    for (let i = 1; i < pts.length; i++) {
+      const p0 = pts[i - 1];
+      const p1 = pts[i];
+      const alpha = (i / pts.length) * 0.45;
+      ctx.strokeStyle = `rgba(179, 136, 255, ${alpha})`;
+      ctx.lineWidth = 2 + (i / pts.length) * 6;
+      ctx.beginPath();
+      ctx.moveTo(p0.x, p0.y);
+      ctx.lineTo(p1.x, p1.y);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   function drawCar(x, y, angle, color, glow, isEcho = false) {
     ctx.save();
     ctx.translate(x, y);
@@ -596,6 +627,7 @@
       const elapsed = now - raceStartTime;
       const echo = getEchoState(elapsed);
       if (echo) {
+        drawEchoTrail(elapsed);
         drawCar(echo.x, echo.y, echo.angle, '#b388ff', '#b388ff', true);
       }
     }
