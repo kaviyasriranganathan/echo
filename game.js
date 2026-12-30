@@ -2,13 +2,23 @@
   const canvas = document.getElementById('gameCanvas');
   const ctx = canvas.getContext('2d');
 
-  const hudLap = document.getElementById('hud-lap');
+  const hudLevel = document.getElementById('hud-level');
   const hudTime = document.getElementById('hud-time');
   const hudDelta = document.getElementById('hud-delta');
-  const hudLast = document.getElementById('hud-last');
+  const hudTarget = document.getElementById('hud-target');
   const hudBest = document.getElementById('hud-best');
+
   const overlay = document.getElementById('overlay');
   const startBtn = document.getElementById('startBtn');
+  const resultOverlay = document.getElementById('resultOverlay');
+  const resultTitle = document.getElementById('resultTitle');
+  const resultSubtitle = document.getElementById('resultSubtitle');
+  const resTime = document.getElementById('res-time');
+  const resTargetLabel = document.getElementById('res-target-label');
+  const resTarget = document.getElementById('res-target');
+  const resDelta = document.getElementById('res-delta');
+  const retryBtn = document.getElementById('retryBtn');
+  const nextLevelBtn = document.getElementById('nextLevelBtn');
   const soundStatus = document.getElementById('sound-status');
 
   const W = canvas.width;
@@ -16,25 +26,58 @@
   const TRACK_WIDTH = 92;
   const HALF_TRACK = TRACK_WIDTH / 2;
 
-  // Closed-loop control points for a fun technical single-screen circuit
-  const CONTROL_POINTS = [
-    { x: 500, y: 545 }, // Start/Finish straight (bottom)
-    { x: 760, y: 545 },
-    { x: 895, y: 470 }, // Turn 1 sweeping right-up
-    { x: 880, y: 310 },
-    { x: 760, y: 240 }, // Chicane entry
-    { x: 845, y: 125 }, // Top-right hairpin
-    { x: 675, y: 85 },
-    { x: 520, y: 165 }, // Mid-top dip
-    { x: 350, y: 90 },  // Top-left fast sweeper
-    { x: 145, y: 130 },
-    { x: 115, y: 295 }, // Left technical bend
-    { x: 245, y: 365 },
-    { x: 135, y: 485 }, // Final hairpin
-    { x: 265, y: 545 },
+  const LEVELS = [
+    {
+      name: 'Neon Hairpin',
+      parTime: 9500, // ms
+      points: [
+        { x: 110, y: 520 }, // START
+        { x: 340, y: 520 },
+        { x: 560, y: 450 },
+        { x: 780, y: 480 },
+        { x: 890, y: 340 },
+        { x: 760, y: 180 },
+        { x: 520, y: 210 },
+        { x: 340, y: 130 },
+        { x: 140, y: 150 }, // FINISH
+      ],
+    },
+    {
+      name: 'Cyber Chicane',
+      parTime: 11500,
+      points: [
+        { x: 100, y: 140 }, // START
+        { x: 300, y: 140 },
+        { x: 360, y: 320 },
+        { x: 200, y: 450 },
+        { x: 420, y: 530 },
+        { x: 640, y: 410 },
+        { x: 580, y: 210 },
+        { x: 780, y: 130 },
+        { x: 890, y: 290 },
+        { x: 860, y: 520 }, // FINISH
+      ],
+    },
+    {
+      name: 'Echo Gauntlet',
+      parTime: 13500,
+      points: [
+        { x: 110, y: 540 }, // START
+        { x: 130, y: 300 },
+        { x: 280, y: 130 },
+        { x: 460, y: 260 },
+        { x: 390, y: 470 },
+        { x: 590, y: 530 },
+        { x: 700, y: 330 },
+        { x: 640, y: 120 },
+        { x: 860, y: 140 },
+        { x: 890, y: 380 },
+        { x: 840, y: 540 }, // FINISH
+      ],
+    },
   ];
 
-  // Catmull-Rom spline interpolation for smooth closed track
+  // Catmull-Rom spline interpolation for open point-to-point track
   function catmullRom(p0, p1, p2, p3, t) {
     const t2 = t * t;
     const t3 = t2 * t;
@@ -54,52 +97,28 @@
     };
   }
 
-  function buildTrackSamples(points, samplesPerSeg = 24) {
+  function buildOpenTrackSamples(points, samplesPerSeg = 24) {
     const samples = [];
     const n = points.length;
-    for (let i = 0; i < n; i++) {
-      const p0 = points[(i - 1 + n) % n];
+    for (let i = 0; i < n - 1; i++) {
+      const p0 = points[Math.max(0, i - 1)];
       const p1 = points[i];
-      const p2 = points[(i + 1) % n];
-      const p3 = points[(i + 2) % n];
+      const p2 = points[i + 1];
+      const p3 = points[Math.min(n - 1, i + 2)];
       for (let s = 0; s < samplesPerSeg; s++) {
         samples.push(catmullRom(p0, p1, p2, p3, s / samplesPerSeg));
       }
     }
+    samples.push(points[n - 1]);
     return samples;
   }
-
-  const trackSamples = buildTrackSamples(CONTROL_POINTS, 24);
-  const NUM_SAMPLES = trackSamples.length;
-
-  // Precompute cumulative arc length for progress & delta calculations
-  const cumLengths = [0];
-  let totalTrackLength = 0;
-  for (let i = 1; i <= NUM_SAMPLES; i++) {
-    const prev = trackSamples[i - 1];
-    const curr = trackSamples[i % NUM_SAMPLES];
-    totalTrackLength += Math.hypot(curr.x - prev.x, curr.y - prev.y);
-    cumLengths.push(totalTrackLength);
-  }
-
-  // Checkpoints (indices along trackSamples)
-  const CHECKPOINTS = [
-    Math.floor(NUM_SAMPLES * 0.25),
-    Math.floor(NUM_SAMPLES * 0.5),
-    Math.floor(NUM_SAMPLES * 0.75),
-  ];
-
-  // Start line at index 0
-  const startPt = trackSamples[0];
-  const nextPt = trackSamples[1];
-  const startAngle = Math.atan2(nextPt.y - startPt.y, nextPt.x - startPt.x);
 
   // Input state
   const keys = {};
   window.addEventListener('keydown', (e) => {
     keys[e.code] = true;
     if (e.code === 'KeyR' && running) {
-      resetRun();
+      startLevel(currentLevelIdx);
     }
     if (e.code === 'KeyM') {
       soundEnabled = !soundEnabled;
@@ -113,7 +132,7 @@
     keys[e.code] = false;
   });
 
-  // Simple Web Audio synth for chimes
+  // Simple Web Audio synth
   let audioCtx = null;
   let soundEnabled = true;
 
@@ -137,32 +156,56 @@
     osc.stop(audioCtx.currentTime + duration);
   }
 
-  // Game state
-  let running = false;
-  let lap = 1;
-  let lapStartTime = 0;
-  let lastLapTime = null;
-  let bestLapTime = null;
+  // Per-level state
+  let currentLevelIdx = 0;
+  let trackSamples = [];
+  let startPt = null;
+  let finishPt = null;
+  let startAngle = 0;
+  let finishAngle = 0;
 
-  // Echo recording state
+  const levelEchoes = LEVELS.map(() => null);
+  const levelBestTimes = LEVELS.map(() => null);
+
+  let running = false;
+  let raceStartTime = 0;
   let currentRunFrames = [];
-  let echoFrames = null; // Previous run recording
   let skidMarks = [];
   let particles = [];
-  let nextCheckpointIdx = 0;
 
   const car = {
-    x: startPt.x,
-    y: startPt.y,
+    x: 0,
+    y: 0,
     vx: 0,
     vy: 0,
-    angle: startAngle,
+    angle: 0,
     speed: 0,
     drifting: false,
     progressIdx: 0,
   };
 
-  function resetCar() {
+  function formatTime(ms) {
+    if (ms === null || ms === undefined) return '--.--';
+    return (ms / 1000).toFixed(3).padStart(6, '0');
+  }
+
+  function loadLevelGeometry(idx) {
+    const lvl = LEVELS[idx];
+    trackSamples = buildOpenTrackSamples(lvl.points, 24);
+    startPt = trackSamples[0];
+    const nextPt = trackSamples[1];
+    startAngle = Math.atan2(nextPt.y - startPt.y, nextPt.x - startPt.x);
+
+    const lastIdx = trackSamples.length - 1;
+    finishPt = trackSamples[lastIdx];
+    const prevPt = trackSamples[lastIdx - 1];
+    finishAngle = Math.atan2(finishPt.y - prevPt.y, finishPt.x - prevPt.x);
+  }
+
+  function startLevel(idx) {
+    currentLevelIdx = idx;
+    loadLevelGeometry(idx);
+
     car.x = startPt.x;
     car.y = startPt.y;
     car.vx = 0;
@@ -171,38 +214,46 @@
     car.speed = 0;
     car.drifting = false;
     car.progressIdx = 0;
-    nextCheckpointIdx = 0;
-  }
 
-  function resetRun() {
-    resetCar();
-    lap = 1;
-    lapStartTime = performance.now();
     currentRunFrames = [];
     skidMarks = [];
     particles = [];
-    hudLap.textContent = lap;
+    raceStartTime = performance.now();
+    running = true;
+
+    resultOverlay.classList.add('hidden');
+    hudLevel.textContent = `${idx + 1} / ${LEVELS.length}`;
+    hudTime.textContent = '00.000';
     hudDelta.textContent = '--';
     hudDelta.className = 'value mono';
+
+    const echo = levelEchoes[idx];
+    const targetMs = echo ? echo[echo.length - 1].t : LEVELS[idx].parTime;
+    hudTarget.textContent = formatTime(targetMs);
+    hudBest.textContent = formatTime(levelBestTimes[idx]);
   }
 
   startBtn.addEventListener('click', () => {
     overlay.classList.add('hidden');
-    running = true;
-    resetRun();
+    startLevel(0);
     playTone(523.25, 0.12, 'triangle', 0.1);
   });
 
-  function formatTime(ms) {
-    if (ms === null || ms === undefined) return '--.--';
-    const secs = ms / 1000;
-    return secs.toFixed(3).padStart(6, '0');
-  }
+  retryBtn.addEventListener('click', () => {
+    startLevel(currentLevelIdx);
+    playTone(523.25, 0.1, 'triangle', 0.08);
+  });
+
+  nextLevelBtn.addEventListener('click', () => {
+    const nextIdx = (currentLevelIdx + 1) % LEVELS.length;
+    startLevel(nextIdx);
+    playTone(659.25, 0.12, 'triangle', 0.1);
+  });
 
   function closestTrackIndex(x, y) {
     let bestIdx = 0;
     let bestDist = Infinity;
-    for (let i = 0; i < NUM_SAMPLES; i++) {
+    for (let i = 0; i < trackSamples.length; i++) {
       const dx = x - trackSamples[i].x;
       const dy = y - trackSamples[i].y;
       const d = dx * dx + dy * dy;
@@ -212,6 +263,49 @@
       }
     }
     return { idx: bestIdx, dist: Math.sqrt(bestDist) };
+  }
+
+  function finishRace(finishTimeMs) {
+    running = false;
+    const echo = levelEchoes[currentLevelIdx];
+    const targetMs = echo ? echo[echo.length - 1].t : LEVELS[currentLevelIdx].parTime;
+    const won = finishTimeMs <= targetMs;
+
+    if (levelBestTimes[currentLevelIdx] === null || finishTimeMs < levelBestTimes[currentLevelIdx]) {
+      levelBestTimes[currentLevelIdx] = finishTimeMs;
+      hudBest.textContent = formatTime(finishTimeMs);
+    }
+
+    // Save this run as the new Echo for this level
+    if (currentRunFrames.length > 5) {
+      levelEchoes[currentLevelIdx] = currentRunFrames;
+    }
+
+    // Populate Win/Lose overlay
+    resultTitle.textContent = won ? 'YOU WIN!' : 'YOU LOSE';
+    resultTitle.className = `result-title ${won ? 'win' : 'lose'}`;
+    resultSubtitle.textContent = echo
+      ? won
+        ? 'You beat your Echo to the finish line!'
+        : 'Your Echo reached the finish line first.'
+      : won
+      ? 'You beat the Par Time! Now race your Echo.'
+      : 'Slower than Par Time. Try to beat your Echo!';
+
+    resTime.textContent = `${formatTime(finishTimeMs)}s`;
+    resTargetLabel.textContent = echo ? 'Echo Time' : 'Par Time';
+    resTarget.textContent = `${formatTime(targetMs)}s`;
+
+    const diffSec = (finishTimeMs - targetMs) / 1000;
+    const sign = diffSec <= 0 ? '-' : '+';
+    resDelta.textContent = `${sign}${Math.abs(diffSec).toFixed(3)}s`;
+    resDelta.className = `mono ${won ? 'good' : 'bad'}`;
+
+    nextLevelBtn.textContent =
+      currentLevelIdx === LEVELS.length - 1 ? 'PLAY LEVEL 1' : 'NEXT LEVEL';
+
+    resultOverlay.classList.remove('hidden');
+    playTone(won ? 880 : 220, 0.25, 'triangle', 0.12);
   }
 
   function updatePhysics(dt, now) {
@@ -226,22 +320,19 @@
     const { idx, dist } = closestTrackIndex(car.x, car.y);
     const onTrack = dist <= HALF_TRACK - 4;
 
-    const maxSpeed = onTrack ? 340 : 175;
-    const accelRate = onTrack ? 420 : 220;
+    const maxSpeed = onTrack ? 350 : 175;
+    const accelRate = onTrack ? 440 : 220;
     const drag = onTrack ? (handbrake ? 1.8 : 1.15) : 3.2;
 
-    // Forward vector
     const fx = Math.cos(car.angle);
     const fy = Math.sin(car.angle);
 
-    // Apply acceleration
     if (accelInput !== 0) {
       const thrust = accelInput > 0 ? accelRate : accelRate * 0.65;
       car.vx += fx * accelInput * thrust * dt;
       car.vy += fy * accelInput * thrust * dt;
     }
 
-    // Decompose velocity into forward & lateral components for arcade drift
     const forwardVel = car.vx * fx + car.vy * fy;
     const rx = -fy;
     const ry = fx;
@@ -253,11 +344,9 @@
     car.vx = fx * forwardVel + rx * dampedLateral;
     car.vy = fy * forwardVel + ry * dampedLateral;
 
-    // Apply drag
     car.vx *= Math.exp(-drag * dt);
     car.vy *= Math.exp(-drag * dt);
 
-    // Clamp speed
     car.speed = Math.hypot(car.vx, car.vy);
     if (car.speed > maxSpeed) {
       const scale = maxSpeed / car.speed;
@@ -266,21 +355,19 @@
       car.speed = maxSpeed;
     }
 
-    // Steering scales with speed
     const speedFactor = Math.min(1, car.speed / 90);
     const dirSign = forwardVel >= -10 ? 1 : -1;
     const turnRate = handbrake ? 3.9 : 3.1;
     car.angle += steerInput * turnRate * speedFactor * dirSign * dt;
 
-    // Move
     car.x += car.vx * dt;
     car.y += car.vy * dt;
 
-    // Keep inside canvas bounds
     car.x = Math.max(18, Math.min(W - 18, car.x));
     car.y = Math.max(18, Math.min(H - 18, car.y));
 
     car.drifting = Math.abs(lateralVel) > 55 && car.speed > 110;
+    car.progressIdx = idx;
 
     if (car.drifting) {
       skidMarks.push({ x: car.x, y: car.y, alpha: 0.45 });
@@ -298,45 +385,7 @@
       });
     }
 
-    // Checkpoint & Lap logic
-    const prevIdx = car.progressIdx;
-    car.progressIdx = idx;
-
-    if (nextCheckpointIdx < CHECKPOINTS.length) {
-      const cp = CHECKPOINTS[nextCheckpointIdx];
-      if (Math.abs(idx - cp) < 12) {
-        nextCheckpointIdx++;
-        playTone(440 + nextCheckpointIdx * 80, 0.08, 'sine', 0.05);
-      }
-    } else {
-      // All checkpoints cleared; check finish line crossing (wrapping from end to 0)
-      if (prevIdx > NUM_SAMPLES * 0.85 && idx < NUM_SAMPLES * 0.15) {
-        const lapTime = now - lapStartTime;
-        lastLapTime = lapTime;
-        hudLast.textContent = formatTime(lastLapTime);
-
-        if (bestLapTime === null || lapTime < bestLapTime) {
-          bestLapTime = lapTime;
-          hudBest.textContent = formatTime(bestLapTime);
-          playTone(880, 0.18, 'triangle', 0.1);
-        } else {
-          playTone(660, 0.14, 'triangle', 0.08);
-        }
-
-        // Save this run as the new Echo!
-        if (currentRunFrames.length > 10) {
-          echoFrames = currentRunFrames;
-        }
-        currentRunFrames = [];
-        lap++;
-        lapStartTime = now;
-        nextCheckpointIdx = 0;
-        hudLap.textContent = lap;
-      }
-    }
-
-    // Record frame for Echo
-    const elapsed = now - lapStartTime;
+    const elapsed = now - raceStartTime;
     currentRunFrames.push({
       t: elapsed,
       x: car.x,
@@ -345,26 +394,31 @@
       progressIdx: car.progressIdx,
     });
 
-    // Update live HUD
     hudTime.textContent = formatTime(elapsed);
     updateDelta(elapsed, car.progressIdx);
+
+    // Check if player reached the Finish Line
+    const distToFinish = Math.hypot(car.x - finishPt.x, car.y - finishPt.y);
+    if (distToFinish <= HALF_TRACK && idx >= trackSamples.length - 18) {
+      finishRace(elapsed);
+    }
   }
 
   function updateDelta(elapsed, playerIdx) {
-    if (!echoFrames || echoFrames.length === 0) {
+    const echo = levelEchoes[currentLevelIdx];
+    if (!echo || echo.length === 0) {
       hudDelta.textContent = '--';
       hudDelta.className = 'value mono';
       return;
     }
 
-    // Find Echo frame at closest progressIdx
-    let bestFrame = echoFrames[0];
+    let bestFrame = echo[0];
     let minDiff = Infinity;
-    for (let i = 0; i < echoFrames.length; i++) {
-      const diff = Math.abs(echoFrames[i].progressIdx - playerIdx);
+    for (let i = 0; i < echo.length; i++) {
+      const diff = Math.abs(echo[i].progressIdx - playerIdx);
       if (diff < minDiff) {
         minDiff = diff;
-        bestFrame = echoFrames[i];
+        bestFrame = echo[i];
       }
     }
 
@@ -375,24 +429,23 @@
   }
 
   function getEchoState(elapsed) {
-    if (!echoFrames || echoFrames.length === 0) return null;
-    if (elapsed <= echoFrames[0].t) return echoFrames[0];
-    const last = echoFrames[echoFrames.length - 1];
+    const echo = levelEchoes[currentLevelIdx];
+    if (!echo || echo.length === 0) return null;
+    if (elapsed <= echo[0].t) return echo[0];
+    const last = echo[echo.length - 1];
     if (elapsed >= last.t) return last;
 
-    // Binary search for frame
     let lo = 0;
-    let hi = echoFrames.length - 1;
+    let hi = echo.length - 1;
     while (lo < hi - 1) {
       const mid = (lo + hi) >> 1;
-      if (echoFrames[mid].t <= elapsed) lo = mid;
+      if (echo[mid].t <= elapsed) lo = mid;
       else hi = mid;
     }
-    const f0 = echoFrames[lo];
-    const f1 = echoFrames[hi];
+    const f0 = echo[lo];
+    const f1 = echo[hi];
     const alpha = (elapsed - f0.t) / Math.max(1, f1.t - f0.t);
 
-    // Shortest angle interpolation
     let da = f1.angle - f0.angle;
     while (da > Math.PI) da -= Math.PI * 2;
     while (da < -Math.PI) da += Math.PI * 2;
@@ -404,45 +457,57 @@
     };
   }
 
+  function drawGate(pt, angle, label, color, checkered = false) {
+    ctx.save();
+    ctx.translate(pt.x, pt.y);
+    ctx.rotate(angle);
+
+    if (checkered) {
+      const squares = 8;
+      const sqSize = TRACK_WIDTH / squares;
+      for (let i = 0; i < squares; i++) {
+        ctx.fillStyle = i % 2 === 0 ? '#ffffff' : '#11151d';
+        ctx.fillRect(-5, -HALF_TRACK + i * sqSize, 10, sqSize);
+      }
+    } else {
+      ctx.fillStyle = color;
+      ctx.fillRect(-3, -HALF_TRACK, 6, TRACK_WIDTH);
+    }
+
+    // Label badge
+    ctx.rotate(-angle);
+    ctx.font = 'bold 11px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = color;
+    ctx.fillText(label, 0, -HALF_TRACK - 10);
+
+    ctx.restore();
+  }
+
   function drawTrack() {
+    if (trackSamples.length === 0) return;
     ctx.save();
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
-    // Outer curb
     ctx.beginPath();
     trackSamples.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
-    ctx.closePath();
     ctx.strokeStyle = '#2a3548';
     ctx.lineWidth = TRACK_WIDTH + 12;
     ctx.stroke();
 
-    // Asphalt surface
     ctx.strokeStyle = '#1b2230';
     ctx.lineWidth = TRACK_WIDTH;
     ctx.stroke();
 
-    // Center dashed racing line
     ctx.setLineDash([14, 16]);
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
     ctx.lineWidth = 2;
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // Start / Finish line
-    const p0 = trackSamples[0];
-    const nx = -Math.sin(startAngle);
-    const ny = Math.cos(startAngle);
-    ctx.save();
-    ctx.translate(p0.x, p0.y);
-    ctx.rotate(startAngle);
-    const squares = 8;
-    const sqSize = TRACK_WIDTH / squares;
-    for (let i = 0; i < squares; i++) {
-      ctx.fillStyle = i % 2 === 0 ? '#ffffff' : '#11151d';
-      ctx.fillRect(-4, -HALF_TRACK + i * sqSize, 8, sqSize);
-    }
-    ctx.restore();
+    drawGate(startPt, startAngle, 'START', '#00e5ff', false);
+    drawGate(finishPt, finishAngle, 'FINISH', '#2ee59d', true);
 
     ctx.restore();
   }
@@ -459,24 +524,24 @@
     ctx.shadowColor = glow;
     ctx.shadowBlur = isEcho ? 14 : 10;
 
-    // Car body
     ctx.fillStyle = color;
     ctx.beginPath();
     ctx.roundRect(-14, -8, 28, 16, 4);
     ctx.fill();
 
-    // Windshield
     ctx.shadowBlur = 0;
     ctx.fillStyle = isEcho ? 'rgba(255,255,255,0.45)' : '#0b0e14';
     ctx.fillRect(1, -5.5, 7, 11);
 
-    // Headlights
     ctx.fillStyle = isEcho ? '#e0c3ff' : '#ffffff';
     ctx.fillRect(12, -6, 2, 3);
     ctx.fillRect(12, 3, 2, 3);
 
     ctx.restore();
   }
+
+  // Initialize level 1 geometry for background preview
+  loadLevelGeometry(0);
 
   let lastFrameTime = performance.now();
   function loop(now) {
@@ -487,13 +552,11 @@
       updatePhysics(dt, now);
     }
 
-    // Clear
     ctx.fillStyle = '#0e131b';
     ctx.fillRect(0, 0, W, H);
 
     drawTrack();
 
-    // Skid marks
     for (let i = skidMarks.length - 1; i >= 0; i--) {
       const s = skidMarks[i];
       ctx.fillStyle = `rgba(10, 12, 16, ${s.alpha})`;
@@ -502,7 +565,6 @@
       if (s.alpha <= 0) skidMarks.splice(i, 1);
     }
 
-    // Exhaust particles
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i];
       p.x += p.vx * dt;
@@ -518,17 +580,17 @@
       ctx.fill();
     }
 
-    // Draw Echo (ghost of previous run)
-    if (running && echoFrames) {
-      const elapsed = now - lapStartTime;
+    if (running && levelEchoes[currentLevelIdx]) {
+      const elapsed = now - raceStartTime;
       const echo = getEchoState(elapsed);
       if (echo) {
         drawCar(echo.x, echo.y, echo.angle, '#b388ff', '#b388ff', true);
       }
     }
 
-    // Draw Player
-    drawCar(car.x, car.y, car.angle, '#00e5ff', '#00e5ff', false);
+    if (running) {
+      drawCar(car.x, car.y, car.angle, '#00e5ff', '#00e5ff', false);
+    }
 
     requestAnimationFrame(loop);
   }
