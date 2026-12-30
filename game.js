@@ -61,6 +61,12 @@
         { x: 890, y: 290 },
         { x: 860, y: 520 }, // FINISH
       ],
+      movingGates: [
+        // { x1, y1, x2, y2, length, periodMs, phase }
+        { x1: 315, y1: 270, x2: 405, y2: 270, len: 36, periodMs: 2600, phase: 0 },
+        { x1: 590, y1: 420, x2: 685, y2: 420, len: 38, periodMs: 2400, phase: 1.2 },
+        { x1: 735, y1: 165, x2: 825, y2: 165, len: 36, periodMs: 2200, phase: 2.4 },
+      ],
     },
     {
       name: 'Echo Gauntlet',
@@ -439,6 +445,30 @@
     }
 
     const elapsed = now - raceStartTime;
+
+    // Shifting stage geometry (moving gates) collision
+    const gates = LEVELS[currentLevelIdx].movingGates || [];
+    for (let i = 0; i < gates.length; i++) {
+      const g = gates[i];
+      const t = 0.5 + 0.5 * Math.sin((elapsed / g.periodMs) * Math.PI * 2 + g.phase);
+      const cx = g.x1 + (g.x2 - g.x1) * t;
+      const cy = g.y1 + (g.y2 - g.y1) * t;
+      const dx = car.x - cx;
+      const dy = car.y - cy;
+      const halfW = g.len * 0.5 + 10;
+      const halfH = 14;
+      if (Math.abs(dx) < halfW && Math.abs(dy) < halfH) {
+        if (Math.abs(dx) / halfW > Math.abs(dy) / halfH) {
+          car.x = cx + (dx >= 0 ? halfW : -halfW);
+        } else {
+          car.y = cy + (dy >= 0 ? halfH : -halfH);
+        }
+        car.vx *= 0.55;
+        car.vy *= 0.55;
+        playTone(150, 0.08, 'sawtooth', 0.05);
+      }
+    }
+
     currentRunFrames.push({
       t: elapsed,
       x: car.x,
@@ -545,6 +575,35 @@
     ctx.fillStyle = color;
     ctx.fillText(label, 0, -HALF_TRACK - 10);
 
+    // Draw shifting stage geometry (moving gates) with telegraphed guide rails
+    const gates = LEVELS[currentLevelIdx].movingGates || [];
+    const elapsed = running ? performance.now() - raceStartTime : 0;
+    for (let i = 0; i < gates.length; i++) {
+      const g = gates[i];
+      // Guide rail showing full travel path beforehand
+      ctx.save();
+      ctx.setLineDash([5, 5]);
+      ctx.strokeStyle = 'rgba(255, 92, 124, 0.35)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(g.x1 - g.len * 0.5, g.y1);
+      ctx.lineTo(g.x2 + g.len * 0.5, g.y2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Active sliding barrier
+      const t = 0.5 + 0.5 * Math.sin((elapsed / g.periodMs) * Math.PI * 2 + g.phase);
+      const cx = g.x1 + (g.x2 - g.x1) * t;
+      const cy = g.y1 + (g.y2 - g.y1) * t;
+      ctx.shadowColor = '#ff5c7c';
+      ctx.shadowBlur = 12;
+      ctx.fillStyle = '#ff5c7c';
+      ctx.beginPath();
+      ctx.roundRect(cx - g.len * 0.5, cy - 5, g.len, 10, 4);
+      ctx.fill();
+      ctx.restore();
+    }
+
     ctx.restore();
   }
 
@@ -596,6 +655,35 @@
       ctx.stroke();
     }
 
+    // Draw shifting stage geometry (moving gates) with telegraphed guide rails
+    const gates = LEVELS[currentLevelIdx].movingGates || [];
+    const elapsed = running ? performance.now() - raceStartTime : 0;
+    for (let i = 0; i < gates.length; i++) {
+      const g = gates[i];
+      // Guide rail showing full travel path beforehand
+      ctx.save();
+      ctx.setLineDash([5, 5]);
+      ctx.strokeStyle = 'rgba(255, 92, 124, 0.35)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(g.x1 - g.len * 0.5, g.y1);
+      ctx.lineTo(g.x2 + g.len * 0.5, g.y2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Active sliding barrier
+      const t = 0.5 + 0.5 * Math.sin((elapsed / g.periodMs) * Math.PI * 2 + g.phase);
+      const cx = g.x1 + (g.x2 - g.x1) * t;
+      const cy = g.y1 + (g.y2 - g.y1) * t;
+      ctx.shadowColor = '#ff5c7c';
+      ctx.shadowBlur = 12;
+      ctx.fillStyle = '#ff5c7c';
+      ctx.beginPath();
+      ctx.roundRect(cx - g.len * 0.5, cy - 5, g.len, 10, 4);
+      ctx.fill();
+      ctx.restore();
+    }
+
     ctx.restore();
   }
 
@@ -627,6 +715,35 @@
       ctx.lineTo(p1.x, p1.y);
       ctx.stroke();
     }
+    // Draw shifting stage geometry (moving gates) with telegraphed guide rails
+    const gates = LEVELS[currentLevelIdx].movingGates || [];
+    const elapsed = running ? performance.now() - raceStartTime : 0;
+    for (let i = 0; i < gates.length; i++) {
+      const g = gates[i];
+      // Guide rail showing full travel path beforehand
+      ctx.save();
+      ctx.setLineDash([5, 5]);
+      ctx.strokeStyle = 'rgba(255, 92, 124, 0.35)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(g.x1 - g.len * 0.5, g.y1);
+      ctx.lineTo(g.x2 + g.len * 0.5, g.y2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Active sliding barrier
+      const t = 0.5 + 0.5 * Math.sin((elapsed / g.periodMs) * Math.PI * 2 + g.phase);
+      const cx = g.x1 + (g.x2 - g.x1) * t;
+      const cy = g.y1 + (g.y2 - g.y1) * t;
+      ctx.shadowColor = '#ff5c7c';
+      ctx.shadowBlur = 12;
+      ctx.fillStyle = '#ff5c7c';
+      ctx.beginPath();
+      ctx.roundRect(cx - g.len * 0.5, cy - 5, g.len, 10, 4);
+      ctx.fill();
+      ctx.restore();
+    }
+
     ctx.restore();
   }
 
@@ -664,6 +781,35 @@
     ctx.fillStyle = isEcho ? '#e0c3ff' : '#ffffff';
     ctx.fillRect(12, -6, 2, 3);
     ctx.fillRect(12, 3, 2, 3);
+
+    // Draw shifting stage geometry (moving gates) with telegraphed guide rails
+    const gates = LEVELS[currentLevelIdx].movingGates || [];
+    const elapsed = running ? performance.now() - raceStartTime : 0;
+    for (let i = 0; i < gates.length; i++) {
+      const g = gates[i];
+      // Guide rail showing full travel path beforehand
+      ctx.save();
+      ctx.setLineDash([5, 5]);
+      ctx.strokeStyle = 'rgba(255, 92, 124, 0.35)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(g.x1 - g.len * 0.5, g.y1);
+      ctx.lineTo(g.x2 + g.len * 0.5, g.y2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Active sliding barrier
+      const t = 0.5 + 0.5 * Math.sin((elapsed / g.periodMs) * Math.PI * 2 + g.phase);
+      const cx = g.x1 + (g.x2 - g.x1) * t;
+      const cy = g.y1 + (g.y2 - g.y1) * t;
+      ctx.shadowColor = '#ff5c7c';
+      ctx.shadowBlur = 12;
+      ctx.fillStyle = '#ff5c7c';
+      ctx.beginPath();
+      ctx.roundRect(cx - g.len * 0.5, cy - 5, g.len, 10, 4);
+      ctx.fill();
+      ctx.restore();
+    }
 
     ctx.restore();
   }
