@@ -120,6 +120,9 @@
     if (e.code === 'KeyR' && running) {
       startLevel(currentLevelIdx);
     }
+    if (e.code === 'Enter' && !resultOverlay.classList.contains('hidden')) {
+      retryBtn.click();
+    }
     if (e.code === 'KeyM') {
       soundEnabled = !soundEnabled;
       soundStatus.textContent = soundEnabled ? 'ON' : 'OFF';
@@ -320,9 +323,9 @@
     const { idx, dist } = closestTrackIndex(car.x, car.y);
     const onTrack = dist <= HALF_TRACK - 4;
 
-    const maxSpeed = onTrack ? 350 : 175;
-    const accelRate = onTrack ? 440 : 220;
-    const drag = onTrack ? (handbrake ? 1.8 : 1.15) : 3.2;
+    const maxSpeed = onTrack ? 360 : 170;
+    const accelRate = onTrack ? 520 : 220;
+    const drag = onTrack ? (handbrake ? 1.7 : 1.05) : 3.4;
 
     const fx = Math.cos(car.angle);
     const fy = Math.sin(car.angle);
@@ -338,7 +341,7 @@
     const ry = fx;
     const lateralVel = car.vx * rx + car.vy * ry;
 
-    const lateralGrip = handbrake ? 2.5 : onTrack ? 7.5 : 5.0;
+    const lateralGrip = handbrake ? 2.6 : onTrack ? 9.5 : 5.5;
     const dampedLateral = lateralVel * Math.exp(-lateralGrip * dt);
 
     car.vx = fx * forwardVel + rx * dampedLateral;
@@ -355,9 +358,9 @@
       car.speed = maxSpeed;
     }
 
-    const speedFactor = Math.min(1, car.speed / 90);
+    const speedFactor = Math.min(1, car.speed / 50);
     const dirSign = forwardVel >= -10 ? 1 : -1;
-    const turnRate = handbrake ? 3.9 : 3.1;
+    const turnRate = handbrake ? 4.0 : 3.35;
     car.angle += steerInput * turnRate * speedFactor * dirSign * dt;
 
     car.x += car.vx * dt;
