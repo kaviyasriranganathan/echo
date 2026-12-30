@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Time Trail Echo</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="game-shell">
+    <header class="hud-bar">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <h1>TIME TRAIL <span class="accent">ECHO</span></h1>
+      </div>
+      <div class="stats">
+        <div class="stat">
+          <span class="label">LAP</span>
+          <span class="value" id="hud-lap">1</span>
+        </div>
+        <div class="stat">
+          <span class="label">TIME</span>
+          <span class="value mono" id="hud-time">00.000</span>
+        </div>
+        <div class="stat">
+          <span class="label">DELTA</span>
+          <span class="value mono" id="hud-delta">--</span>
+        </div>
+        <div class="stat">
+          <span class="label">LAST</span>
+          <span class="value mono" id="hud-last">--.--</span>
+        </div>
+        <div class="stat">
+          <span class="label">BEST</span>
+          <span class="value mono best" id="hud-best">--.--</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="canvas-wrap">
+      <canvas id="gameCanvas" width="1000" height="640"></canvas>
+      <div id="overlay" class="overlay">
+        <div class="overlay-card">
+          <h2>TIME TRAIL <span class="accent">ECHO</span></h2>
+          <p class="subtitle">Race against the ghost of your previous lap.</p>
+          <div class="controls-grid">
+            <div><kbd>W</kbd> / <kbd>↑</kbd> Accelerate</div>
+            <div><kbd>S</kbd> / <kbd>↓</kbd> Brake / Reverse</div>
+            <div><kbd>A</kbd> <kbd>D</kbd> / <kbd>←</kbd> <kbd>→</kbd> Steer</div>
+            <div><kbd>Space</kbd> Drift</div>
+            <div><kbd>R</kbd> Reset Run</div>
+            <div><kbd>M</kbd> Toggle Audio</div>
+          </div>
+          <button id="startBtn" class="btn-primary">START TIME TRIAL</button>
+        </div>
+      </div>
+    </main>
+
+    <footer class="footer-bar">
+      <span><kbd>WASD</kbd> / <kbd>Arrows</kbd> Drive</span>
+      <span><kbd>Space</kbd> Drift</span>
+      <span><kbd>R</kbd> Reset</span>
+      <span><kbd>M</kbd> Sound: <strong id="sound-status">ON</strong></span>
+    </footer>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
