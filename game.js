@@ -5,6 +5,7 @@
   const hudLevel = document.getElementById('hud-level');
   const hudTime = document.getElementById('hud-time');
   const hudDelta = document.getElementById('hud-delta');
+  const hudEchoPos = document.getElementById('hud-echo-pos');
   const hudTarget = document.getElementById('hud-target');
   const hudBest = document.getElementById('hud-best');
 
@@ -229,6 +230,7 @@
     hudTime.textContent = '00.000';
     hudDelta.textContent = '--';
     hudDelta.className = 'value mono';
+    hudEchoPos.textContent = levelEchoes[idx] ? '0%' : '--';
 
     const echo = levelEchoes[idx];
     const targetMs = echo ? echo[echo.length - 1].t : LEVELS[idx].parTime;
@@ -399,6 +401,15 @@
 
     hudTime.textContent = formatTime(elapsed);
     updateDelta(elapsed, car.progressIdx);
+
+    const echoState = getEchoState(elapsed);
+    if (echoState && levelEchoes[currentLevelIdx]) {
+      const echoIdx = closestTrackIndex(echoState.x, echoState.y).idx;
+      const pct = Math.round((echoIdx / Math.max(1, trackSamples.length - 1)) * 100);
+      hudEchoPos.textContent = `${pct}%`;
+    } else {
+      hudEchoPos.textContent = '--';
+    }
 
     // Check if player reached the Finish Line
     const distToFinish = Math.hypot(car.x - finishPt.x, car.y - finishPt.y);
