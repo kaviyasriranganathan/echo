@@ -3,6 +3,7 @@
   const ctx = canvas.getContext('2d');
 
   const hudLevel = document.getElementById('hud-level');
+  const hudStatus = document.getElementById('hud-status');
   const hudTime = document.getElementById('hud-time');
   const hudDelta = document.getElementById('hud-delta');
   const hudEchoPos = document.getElementById('hud-echo-pos');
@@ -238,6 +239,8 @@
 
     resultOverlay.classList.add('hidden');
     hudLevel.textContent = `${idx + 1} / ${LEVELS.length}`;
+    hudStatus.textContent = 'RACING';
+    hudStatus.className = 'value';
     const limit = LEVELS[idx].timeLimit;
     hudTime.textContent = limit ? formatTime(limit) : '00.000';
     hudTime.className = 'value mono';
@@ -302,6 +305,8 @@
     }
 
     // Populate Win/Lose overlay
+    hudStatus.textContent = won ? 'WIN' : timedOut ? "TIME'S UP" : 'LOSE';
+    hudStatus.className = `value ${won ? 'good' : 'bad'}`;
     resultTitle.textContent = won ? 'YOU WIN!' : timedOut ? "TIME'S UP!" : 'YOU LOSE';
     resultTitle.className = `result-title ${won ? 'win' : 'lose'}`;
     resultSubtitle.textContent = timedOut
