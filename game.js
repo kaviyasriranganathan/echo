@@ -447,9 +447,11 @@
     }
 
     const deltaSec = (elapsed - bestFrame.t) / 1000;
-    const sign = deltaSec <= 0 ? '-' : '+';
-    hudDelta.textContent = `${sign}${Math.abs(deltaSec).toFixed(2)}s`;
-    hudDelta.className = `value mono ${deltaSec <= 0 ? 'good' : 'bad'}`;
+    const isAhead = deltaSec <= 0;
+    const status = isAhead ? 'AHEAD' : 'BEHIND';
+    const sign = isAhead ? '-' : '+';
+    hudDelta.textContent = `${status} ${sign}${Math.abs(deltaSec).toFixed(2)}s`;
+    hudDelta.className = `value mono ${isAhead ? 'good' : 'bad'}`;
   }
 
   function getEchoState(elapsed) {
